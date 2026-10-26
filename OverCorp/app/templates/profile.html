@@ -1,0 +1,562 @@
+{% extends "base.html" %}
+{% block title %}Perfil — OVERCORP Portal{% endblock %}
+
+{% block extra_style %}
+<style>
+  body { padding-bottom: 40px; }
+
+  .section-title {
+    font-family: var(--font-head);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .profile-hero {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .profile-card-side {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .profile-card-side::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .avatar-wrap {
+    text-align: center;
+  }
+
+  .avatar-big {
+    width: 140px;
+    height: 140px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--border-bright);
+    box-shadow: 0 0 20px var(--accent-glow);
+    background: var(--bg-input);
+  }
+
+  .avatar-label {
+    margin-top: 0.9rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .preview-box {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: rgba(10,255,157,0.03);
+    margin-top: 1rem;
+  }
+
+  .preview-avatar {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid var(--border-bright);
+    background: var(--bg-input);
+  }
+
+  .preview-text {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .info-item {
+    background: rgba(10,255,157,0.03);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem;
+  }
+
+  .info-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 0.35rem;
+  }
+
+  .info-value {
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    color: var(--text-primary);
+    font-weight: 700;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .stat-value {
+    font-family: var(--font-head);
+    font-size: 1.6rem;
+    color: var(--accent);
+    font-weight: 700;
+    text-shadow: 0 0 12px var(--accent-glow);
+  }
+
+  .stat-sub {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 0.3rem;
+  }
+
+  .helper-text {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-top: 0.25rem;
+  }
+
+  .product-mini-list {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .product-mini-item {
+    background: rgba(10,255,157,0.03);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.9rem 1rem;
+  }
+
+  .product-mini-name {
+    font-family: var(--font-ui);
+    color: var(--accent);
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 0.2rem;
+  }
+
+  .product-mini-meta {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 2rem 1rem;
+    border: 1px dashed var(--border);
+    border-radius: 4px;
+    background: rgba(10,255,157,0.02);
+  }
+
+  .empty-state .empty-icon {
+    font-size: 2rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .empty-state .empty-title {
+    font-family: var(--font-head);
+    color: var(--accent);
+    letter-spacing: 2px;
+    margin-bottom: 0.4rem;
+  }
+
+  .empty-state .empty-text {
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  .api-message {
+    margin-top: 1rem;
+    padding: 0.9rem 1rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    display: none;
+  }
+
+  .api-message.success {
+    display: block;
+    color: #9cffc9;
+    background: rgba(10,255,157,0.05);
+    border-color: rgba(10,255,157,0.25);
+  }
+
+  .api-message.error {
+    display: block;
+    color: #ff8f8f;
+    background: rgba(255,80,80,0.06);
+    border-color: rgba(255,80,80,0.25);
+  }
+
+  .raw-preview-box {
+    margin-top: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: #06110d;
+    overflow: hidden;
+  }
+
+  .raw-preview-header {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: rgba(10,255,157,0.04);
+  }
+
+  .raw-preview-content {
+    margin: 0;
+    padding: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: #9cffc9;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 360px;
+    overflow: auto;
+  }
+
+  @media (max-width: 768px) {
+    .profile-hero,
+    .info-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .preview-box {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="page-header">
+    <h1>// PERFIL DE USUARIO</h1>
+    <p>Gestión de identidad y configuración visual del portal OVERCORP</p>
+  </div>
+
+  <div class="profile-hero" style="margin-bottom: 2rem;">
+    <div class="profile-card-side">
+      <div class="avatar-wrap">
+        <img
+          id="mainAvatarPreview"
+          class="avatar-big"
+          src="{{ avatar_preview_url or profile.avatar_url }}"
+          onerror="this.src='/static/img/default_avatar.png'"
+          alt="avatar"
+        >
+        <div class="avatar-label">Avatar del Perfil</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">⊳ Identidad Corporativa</div>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-label">Nombre Completo</div>
+          <div class="info-value">{{ user.cn }}</div>
+        </div>
+
+        <div class="info-item">
+          <div class="info-label">UID</div>
+          <div class="info-value">{{ user.uid }}</div>
+        </div>
+
+        <div class="info-item">
+          <div class="info-label">Correo</div>
+          <div class="info-value">{{ user.mail }}</div>
+        </div>
+
+        <div class="info-item">
+          <div class="info-label">Estado</div>
+          <div class="info-value">
+            <span class="badge badge-green">ACTIVO</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-3" style="margin-bottom: 2rem;">
+    <div class="stat-card">
+      <div class="stat-label">Productos Registrados</div>
+      <div class="stat-value">{{ products|length }}</div>
+      <div class="stat-sub">asociados a tu cuenta</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Módulo Perfil</div>
+      <div class="stat-value" style="font-size:1.1rem; padding-top:0.3rem;">
+        <span class="badge badge-green">ONLINE</span>
+      </div>
+      <div class="stat-sub">configuración disponible</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Directorio</div>
+      <div class="stat-value" style="font-size:1.1rem; padding-top:0.3rem;">
+        <span class="badge badge-yellow">LDAP</span>
+      </div>
+      <div class="stat-sub">sincronizado con sesión</div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-title">⊳ Actualizar Foto de Perfil</div>
+
+      <form id="avatarUpdateForm">
+        <div class="form-group">
+          <label>URL de avatar</label>
+          <input
+            id="avatarUrlInput"
+            type="text"
+            name="avatar_url"
+            value="{{ avatar_preview_url or profile.avatar_url }}"
+            placeholder="https://ejemplo.com/avatar.png"
+            autocomplete="off"
+            required
+          >
+        </div>
+
+        <div class="helper-text">
+          Ingresa una URL para actualizar la imagen del perfil.
+        </div>
+
+        <div class="preview-box">
+          <img
+            id="liveAvatarPreview"
+            class="preview-avatar"
+            src="{{ avatar_preview_url or profile.avatar_url }}"
+            onerror="this.src='/static/img/default_avatar.png'"
+            alt="preview"
+          >
+          <div class="preview-text">
+            El resultado remoto se consultará al actualizar el avatar.
+          </div>
+        </div>
+
+        <div id="avatarApiMessage" class="api-message"></div>
+
+        <div id="rawPreviewBox" class="raw-preview-box" style="display:none;">
+          <div class="raw-preview-header">⊳ Respuesta del recurso remoto</div>
+          <pre id="rawPreviewContent" class="raw-preview-content"></pre>
+        </div>
+
+        <div style="margin-top: 1rem;">
+          <button id="avatarUpdateButton" type="submit" class="btn btn-primary">⊳ Actualizar Avatar</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="section-title">⊳ Acciones Rápidas</div>
+
+      <div style="display:flex; flex-direction:column; gap:1rem;">
+        <div>
+          <div style="font-family:var(--font-ui); font-weight:700; color:var(--accent); letter-spacing:1px; margin-bottom:0.25rem;">
+            Revisión de Cuenta
+          </div>
+          <div style="font-family:var(--font-mono); font-size:0.8rem; color:var(--text-muted);">
+            Consulta tu identidad corporativa y el estado general de tu perfil.
+          </div>
+        </div>
+
+        <div>
+          <div style="font-family:var(--font-ui); font-weight:700; color:var(--accent); letter-spacing:1px; margin-bottom:0.25rem;">
+            Personalización Visual
+          </div>
+          <div style="font-family:var(--font-mono); font-size:0.8rem; color:var(--text-muted);">
+            Actualiza la imagen mostrada en la barra superior y en el módulo de usuario.
+          </div>
+        </div>
+
+        <div>
+          <div style="font-family:var(--font-ui); font-weight:700; color:var(--accent); letter-spacing:1px; margin-bottom:0.25rem;">
+            Navegación Interna
+          </div>
+          <div style="font-family:var(--font-mono); font-size:0.8rem; color:var(--text-muted);">
+            Accede rápidamente al dashboard y al módulo de productos.
+          </div>
+        </div>
+
+        <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top:0.5rem;">
+          <a href="/dashboard" class="btn btn-outline">◈ Dashboard</a>
+          <a href="/products" class="btn btn-outline">⊳ Productos</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top: 2rem;">
+    <div class="section-title">⊳ Productos Asociados al Usuario</div>
+
+    {% if products and products|length > 0 %}
+      <div class="product-mini-list">
+        {% for product in products %}
+        <div class="product-mini-item">
+          <div class="product-mini-name">{{ product.name }}</div>
+          <div class="product-mini-meta">
+            ID: {{ product.id }} &nbsp;|&nbsp;
+            Precio: $ {{ '%.2f'|format(product.price) }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">👤</div>
+        <div class="empty-title">SIN PRODUCTOS ASOCIADOS</div>
+        <div class="empty-text">
+          Este usuario todavía no tiene productos registrados en su cuenta.
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+  (function () {
+    const form = document.getElementById("avatarUpdateForm");
+    const input = document.getElementById("avatarUrlInput");
+    const livePreview = document.getElementById("liveAvatarPreview");
+    const mainPreview = document.getElementById("mainAvatarPreview");
+    const messageBox = document.getElementById("avatarApiMessage");
+    const rawPreviewBox = document.getElementById("rawPreviewBox");
+    const rawPreviewContent = document.getElementById("rawPreviewContent");
+    const button = document.getElementById("avatarUpdateButton");
+    const fallback = "/static/img/default_avatar.png";
+
+    function showMessage(type, text) {
+      messageBox.className = "api-message " + type;
+      messageBox.textContent = text;
+    }
+
+    function showRawPreview(text) {
+      rawPreviewContent.textContent = text || "";
+      rawPreviewBox.style.display = text ? "block" : "none";
+    }
+
+    function updateAvatarPreview(url) {
+      const finalUrl = url && url.trim() ? url.trim() : fallback;
+      livePreview.src = finalUrl;
+      mainPreview.src = finalUrl;
+    }
+
+    livePreview.onerror = function () {
+      this.src = fallback;
+    };
+
+    mainPreview.onerror = function () {
+      this.src = fallback;
+    };
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+
+      const avatarUrl = input.value.trim();
+      if (!avatarUrl) {
+        showMessage("error", "Debes ingresar una URL.");
+        showRawPreview("");
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "Actualizando...";
+
+      try {
+        const body = new URLSearchParams();
+        body.append("avatar_url", avatarUrl);
+
+        const response = await fetch("/profile/avatar", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "X-Requested-With": "XMLHttpRequest"
+          },
+          body: body.toString()
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.status !== "ok") {
+          showMessage("error", data.message || "No se pudo actualizar el avatar.");
+          showRawPreview("");
+          return;
+        }
+    showMessage("success", data.message || "Avatar actualizado correctamente.");
+
+    updateAvatarPreview(data.avatar_url || avatarUrl);
+    showRawPreview(data.preview_b64 || "");
+        showMessage("error", "Error al conectar con la API.");
+        showRawPreview("");
+      } finally {
+        button.disabled = false;
+        button.textContent = "⊳ Actualizar Avatar";
+      }
+    });
+  })();
+</script>
+{% endblock %}

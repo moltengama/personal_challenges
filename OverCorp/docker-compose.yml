@@ -1,0 +1,41 @@
+version: '3.9'
+
+services:
+  overcorp-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: overcorp_web
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      - overcorp-ldap
+      - overcorp-internal
+    networks:
+      - overcorp-net
+
+  overcorp-ldap:
+    build:
+      context: .
+      dockerfile: Dockerfile.ldap
+    container_name: overcorp_ldap
+    env_file:
+      - .env
+    networks:
+      - overcorp-net
+
+  overcorp-internal:
+    build:
+      context: .
+      dockerfile: Dockerfile.internal
+    container_name: overcorp_internal
+    env_file:
+      - .env
+    networks:
+      - overcorp-net
+
+networks:
+  overcorp-net:
+    driver: bridge

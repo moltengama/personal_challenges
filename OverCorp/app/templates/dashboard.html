@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — OVERCORP Portal{% endblock %}
+
+{% block extra_style %}
+<style>
+  body { padding-bottom: 40px; }
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+  .stat-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .stat-value {
+    font-family: var(--font-head);
+    font-size: 1.8rem;
+    color: var(--accent);
+    font-weight: 700;
+    text-shadow: 0 0 12px var(--accent-glow);
+  }
+  .stat-sub {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 0.3rem;
+  }
+
+  .service-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin-top: 0; }
+  @media(max-width:768px) { .service-grid { grid-template-columns: 1fr; } }
+
+  .service-item {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.25rem;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .service-item:hover {
+    border-color: var(--border-bright);
+    box-shadow: 0 0 20px var(--accent-glow);
+  }
+  .service-icon {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .service-name {
+    font-family: var(--font-ui);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--accent);
+    margin-bottom: 0.3rem;
+    letter-spacing: 1px;
+  }
+  .service-desc {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .service-price {
+    margin-top: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text-primary);
+  }
+  .service-price strong { color: var(--accent); }
+
+  .section-title {
+    font-family: var(--font-head);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="page-header">
+    <h1>// PANEL DE CONTROL</h1>
+    <p>Bienvenido de vuelta, {{ user.cn }} — UID: {{ user.uid }} | {{ user.mail }}</p>
+  </div>
+
+  <!-- Stats -->
+  <div class="grid-3" style="margin-bottom:2rem;">
+    <div class="stat-card">
+      <div class="stat-label">Productos Registrados</div>
+      <div class="stat-value">{{ products|length }}</div>
+      <div class="stat-sub">en tu cuenta</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Estado del Sistema</div>
+      <div class="stat-value" style="font-size:1.2rem; padding-top:0.3rem;">
+        <span class="badge badge-green">OPERACIONAL</span>
+      </div>
+      <div class="stat-sub">SOC Nivel 3 activo</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Nivel de Acceso</div>
+      <div class="stat-value" style="font-size:1.1rem; padding-top:0.3rem;">
+        <span class="badge badge-yellow">ANALYST</span>
+      </div>
+      <div class="stat-sub">Directorio LDAP corporativo</div>
+    </div>
+  </div>
+
+  <!-- Servicios y Precios -->
+  <div class="card" style="margin-bottom:2rem;">
+    <div class="section-title">⊳ Catálogo de Servicios — OVERCORP Security</div>
+    <div class="service-grid">
+      <div class="service-item">
+        <div class="service-icon">🔍</div>
+        <div class="service-name">Pentest Web</div>
+        <div class="service-desc">Evaluación completa de aplicaciones web. OWASP Top 10, análisis de lógica de negocio y reportería ejecutiva.</div>
+        <div class="service-price">Desde <strong>$2,500 USD</strong> / auditoría</div>
+      </div>
+      <div class="service-item">
+        <div class="service-icon">🛡️</div>
+        <div class="service-name">SOC as a Service</div>
+        <div class="service-desc">Monitoreo 24/7 de infraestructura, correlación de eventos SIEM y respuesta a incidentes en tiempo real.</div>
+        <div class="service-price">Desde <strong>$4,800 USD</strong> / mes</div>
+      </div>
+      <div class="service-item">
+        <div class="service-icon">🕵️</div>
+        <div class="service-name">Red Team</div>
+        <div class="service-desc">Simulación de adversario avanzado (APT). Phishing dirigido, lateral movement y exfiltración controlada.</div>
+        <div class="service-price">Desde <strong>$12,000 USD</strong> / operación</div>
+      </div>
+      <div class="service-item">
+        <div class="service-icon">📋</div>
+        <div class="service-name">Auditoría ISO 27001</div>
+        <div class="service-desc">Evaluación de controles y preparación para certificación. Gap analysis y plan de remediación.</div>
+        <div class="service-price">Desde <strong>$6,500 USD</strong> / proyecto</div>
+      </div>
+      <div class="service-item">
+        <div class="service-icon">🔬</div>
+        <div class="service-name">Análisis Forense</div>
+        <div class="service-desc">Investigación post-incidente, análisis de malware y preservación de evidencia digital para procesos legales.</div>
+        <div class="service-price">Desde <strong>$3,200 USD</strong> / caso</div>
+      </div>
+      <div class="service-item">
+        <div class="service-icon">☁️</div>
+        <div class="service-name">Cloud Security Review</div>
+        <div class="service-desc">Revisión de configuraciones AWS/Azure/GCP, IAM hardening y threat modeling de arquitecturas cloud.</div>
+        <div class="service-price">Desde <strong>$3,800 USD</strong> / revisión</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="card">
+    <div class="section-title">⊳ Acciones Rápidas</div>
+    <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+      <a href="/products" class="btn btn-primary">⊳ Gestionar Productos</a>
+      <a href="/products" class="btn btn-outline">⬇ Descargar Boletas</a>
+      <a href="/profile" class="btn btn-outline">◈ Configurar Perfil</a>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

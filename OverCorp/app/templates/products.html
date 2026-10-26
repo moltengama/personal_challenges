@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block title %}Productos — OVERCORP Portal{% endblock %}
+
+{% block extra_style %}
+<style>
+  .section-title {
+    font-family: var(--font-head);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .catalog-grid {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .catalog-card {
+    background: rgba(10,255,157,0.03);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem;
+  }
+
+  .catalog-name {
+    font-family: var(--font-ui);
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 0.35rem;
+  }
+
+  .catalog-desc {
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-bottom: 0.45rem;
+    line-height: 1.5;
+  }
+
+  .catalog-price {
+    font-family: var(--font-head);
+    color: var(--accent);
+    font-size: 1.2rem;
+  }
+
+  .history-list {
+    display: grid;
+    gap: 0.8rem;
+  }
+
+  .history-item {
+    background: rgba(10,255,157,0.03);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.9rem 1rem;
+  }
+
+  .history-title {
+    font-family: var(--font-ui);
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 0.25rem;
+  }
+
+  .history-meta {
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page">
+
+  <div class="page-header">
+    <h1>// CATÁLOGO DE SERVICIOS</h1>
+    <p>Selección y emisión de boletas para servicios corporativos de OVERCORP</p>
+  </div>
+
+  <div class="grid-2">
+
+    <div class="card">
+      <div class="section-title">⊳ Generar Boleta</div>
+
+      <div id="receipt-alert" class="alert" style="display:none;"></div>
+
+      <form id="receipt-form">
+        <div class="form-group">
+          <label>Producto / Servicio</label>
+          <select id="select-product" name="product_code" required>
+            <option value="">Seleccione una opción</option>
+            {% for item in catalog_products %}
+            <option value="{{ item.code }}" data-price="{{ item.price }}">
+              {{ item.name }} — $ {{ '%.2f'|format(item.price) }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Descripción solicitada</label>
+          <textarea
+            id="field-description"
+            name="description"
+            rows="7"
+            placeholder="Describe el requerimiento o detalle adicional del servicio"
+            required
+          ></textarea>
+        </div>
+
+        <div class="helper-text">
+          El producto y su precio base se validan internamente antes de emitir la boleta.
+        </div>
+
+        <div style="margin-top: 1rem; display:flex; gap:0.75rem; align-items:center; flex-wrap:wrap;">
+          <button type="submit" id="btn-submit" class="btn btn-primary">⊳ Generar Boleta PDF</button>
+          <a id="btn-download" href="#" class="btn btn-outline" style="display:none;">⬇ Descargar Boleta</a>
+        </div>
+      </form>
+
+      <script>
+        (function () {
+          const form        = document.getElementById('receipt-form');
+          const selectEl    = document.getElementById('select-product');
+          const descEl      = document.getElementById('field-description');
+          const alertBox    = document.getElementById('receipt-alert');
+          const btnSubmit   = document.getElementById('btn-submit');
+          const btnDownload = document.getElementById('btn-download');
+
+          function showAlert(msg, type) {
+            alertBox.className = 'alert alert-' + type;
+            alertBox.textContent = msg;
+            alertBox.style.display = 'block';
+          }
+
+          form.addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const selectedOption = selectEl.options[selectEl.selectedIndex];
+            const productCode    = selectedOption.value;
+            const price          = selectedOption.dataset.price || '0';
+            const description    = descEl.value.trim();
+
+            if (!productCode) {
+              showAlert('⚠ Seleccione un producto antes de continuar.', 'error');
+              return;
+            }
+
+            btnSubmit.disabled    = true;
+            btnSubmit.textContent = '… Procesando';
+            btnDownload.style.display = 'none';
+            alertBox.style.display    = 'none';
+
+            const body = new URLSearchParams({
+              product_code: productCode,
+              description:  description,
+              price:        price,
+            });
+
+            try {
+              const resp = await fetch('/products/receipt', {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body:    body.toString(),
+              });
+
+              const data = await resp.json();
+
+              if (data.status === 'ok') {
+                showAlert(
+                  `✔ Boleta #OC-${String(data.receipt_id).padStart(6,'0')} generada — Precio final: $${parseFloat(data.final_price).toFixed(2)} USD`,
+                  'success'
+                );
+                btnDownload.href         = data.download_url;
+                btnDownload.style.display = 'inline-flex';
+                form.reset();
+              } else {
+                showAlert('⚠ ' + (data.message || 'Error al generar la boleta.'), 'error');
+              }
+            } catch (err) {
+              showAlert('⚠ Error de red o del servidor. Intente nuevamente.', 'error');
+            } finally {
+              btnSubmit.disabled    = false;
+              btnSubmit.textContent = '⊳ Generar Boleta PDF';
+            }
+          });
+        })();
+      </script>
+    </div>
+
+    <div class="card">
+      <div class="section-title">⊳ Catálogo Disponible</div>
+
+      <div class="catalog-grid">
+        {% for item in catalog_products %}
+        <div class="catalog-card">
+          <div class="catalog-name">{{ item.name }}</div>
+          <div class="catalog-desc">{{ item.description }}</div>
+          <div class="catalog-price">$ {{ '%.2f'|format(item.price) }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+
+  <div class="card" style="margin-top: 2rem;">
+    <div class="section-title">⊳ Historial del Usuario</div>
+
+    {% if products and products|length > 0 %}
+      <div class="history-list">
+        {% for product in products %}
+        <div class="history-item">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap;">
+            <div class="history-title">{{ product.name }}</div>
+            <a href="/products/receipt/download/{{ product.id }}" class="btn btn-outline" style="font-size:0.75rem; padding:0.35rem 0.9rem; white-space:nowrap;">
+              ⬇ Boleta OC-{{ '%06d'|format(product.id) }}
+            </a>
+          </div>
+          <div class="history-meta">
+            ID: OC-{{ '%06d'|format(product.id) }}
+            &nbsp;|&nbsp; Código: {{ product.code }}
+            &nbsp;|&nbsp; Precio final: $ {{ '%.2f'|format(product.price) }}
+            <br>
+            Descripción catálogo: {{ product.catalog_description }}
+            <br>
+            Descripción enviada: {{ product.description }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🧾</div>
+        <div class="empty-title">SIN BOLETAS GENERADAS</div>
+        <div class="empty-text">
+          Todavía no se han emitido comprobantes para este usuario.
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OVERCORP — Dev Access</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:     #050a0f;
+      --card:   #080f18;
+      --accent: #0aff9d;
+      --dim:    #07c678;
+      --glow:   rgba(10,255,157,0.15);
+      --red:    #ff3a5c;
+      --muted:  #3a5a6a;
+      --text:   #c8dde8;
+      --border: rgba(10,255,157,0.2);
+      --mono:   'Share Tech Mono', monospace;
+      --ui:     'Rajdhani', sans-serif;
+      --head:   'Orbitron', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--ui);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.07) 2px, rgba(0,0,0,0.07) 4px);
+      pointer-events: none; z-index: 9999;
+    }
+
+    .bg-grid {
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(10,255,157,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(10,255,157,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      animation: grid-pan 20s linear infinite;
+    }
+    @keyframes grid-pan { from { transform: translateY(0); } to { transform: translateY(40px); } }
+
+    .corner {
+      position: fixed;
+      width: 80px; height: 80px;
+      border-color: var(--accent);
+      border-style: solid;
+      opacity: 0.3;
+    }
+    .corner-tl { top: 20px; left: 20px; border-width: 2px 0 0 2px; }
+    .corner-tr { top: 20px; right: 20px; border-width: 2px 2px 0 0; }
+    .corner-bl { bottom: 20px; left: 20px; border-width: 0 0 2px 2px; }
+    .corner-br { bottom: 20px; right: 20px; border-width: 0 2px 2px 0; }
+
+    /* ENV tag top-left */
+    .env-tag {
+      position: fixed;
+      top: 22px; left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--mono);
+      font-size: 0.65rem;
+      color: rgba(10,255,157,0.35);
+      letter-spacing: 3px;
+      border: 1px solid rgba(10,255,157,0.12);
+      padding: 0.2rem 0.9rem;
+      border-radius: 2px;
+      background: rgba(10,255,157,0.03);
+      z-index: 10;
+    }
+
+    .login-wrap {
+      width: 100%; max-width: 420px;
+      padding: 1rem;
+      position: relative; z-index: 10;
+    }
+
+    .login-logo {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .wordmark {
+      font-family: var(--head);
+      font-size: 2rem;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: 6px;
+      text-shadow: 0 0 24px var(--accent), 0 0 60px rgba(10,255,157,0.3);
+      animation: pulse-glow 3s ease-in-out infinite;
+    }
+    @keyframes pulse-glow {
+      0%,100% { text-shadow: 0 0 20px var(--accent), 0 0 50px rgba(10,255,157,0.25); }
+      50%      { text-shadow: 0 0 35px var(--accent), 0 0 80px rgba(10,255,157,0.45); }
+    }
+    .tagline {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+      letter-spacing: 2px;
+      margin-top: 4px;
+    }
+
+    .login-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 40px rgba(10,255,157,0.06);
+    }
+    .login-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+    .login-card::after {
+      content: 'DEV ACCESS';
+      position: absolute; top: 1rem; right: 1rem;
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      color: var(--muted);
+      letter-spacing: 2px;
+    }
+
+    .login-title {
+      font-family: var(--head);
+      font-size: 0.75rem;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid rgba(10,255,157,0.08);
+    }
+
+    .form-group { margin-bottom: 1.1rem; }
+    .form-group label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--dim);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+    .form-group input {
+      width: 100%;
+      background: rgba(5,10,15,0.8);
+      border: 1px solid rgba(10,255,157,0.15);
+      border-radius: 2px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      padding: 0.7rem 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-group input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 15px rgba(10,255,157,0.12);
+    }
+
+    .btn-login {
+      width: 100%;
+      margin-top: 0.5rem;
+      background: var(--accent);
+      color: #000;
+      border: 1px solid var(--accent);
+      border-radius: 2px;
+      font-family: var(--head);
+      font-weight: 700;
+      font-size: 0.8rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      padding: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-login:hover {
+      background: transparent;
+      color: var(--accent);
+      box-shadow: 0 0 20px rgba(10,255,157,0.2);
+    }
+
+    .alert-error {
+      background: rgba(255,58,92,0.08);
+      border: 1px solid rgba(255,58,92,0.3);
+      border-left: 3px solid var(--red);
+      color: var(--red);
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      padding: 0.65rem 0.9rem;
+      border-radius: 2px;
+      margin-bottom: 1rem;
+    }
+
+    .status-bar {
+      display: flex; align-items: center; gap: 0.5rem;
+      margin-bottom: 1rem;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+      animation: blink 1.5s ease-in-out infinite;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .login-footer {
+      margin-top: 1.25rem;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="corner corner-tl"></div>
+  <div class="corner corner-tr"></div>
+  <div class="corner corner-bl"></div>
+  <div class="corner corner-br"></div>
+  <div class="env-tag">ENV: DEVELOPMENT</div>
+
+  <div class="login-wrap">
+    <div class="login-logo">
+      <div class="wordmark">OVERCORP</div>
+      <div class="tagline">Security Analysis Division — Developer Portal</div>
+    </div>
+
+    <div class="login-card">
+      <div class="login-title">// Acceso de Desarrollo</div>
+
+      <div class="status-bar">
+        <div class="status-dot"></div>
+        <span>INTERNAL AUTH SERVICE — overcorp-internal:9000</span>
+      </div>
+
+      {% if error %}
+      <div class="alert-error">⚠ {{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="/admin">
+        <div class="form-group">
+          <label>Usuario</label>
+          <input type="text" name="username" placeholder="dev uid" required autocomplete="off"/>
+        </div>
+        <div class="form-group">
+          <label>Contraseña</label>
+          <input type="password" name="password" placeholder="••••••••" required/>
+        </div>
+        <button type="submit" class="btn-login">⊳ Iniciar Sesión</button>
+      </form>
+
+      <div class="login-footer">
+        Portal de acceso interno — OVERCORP Dev Environment<br>
+        <span style="color:rgba(255,58,92,0.4);">UNAUTHORIZED ACCESS IS PROHIBITED</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

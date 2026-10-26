@@ -1,0 +1,4 @@
+FROM osixia/openldap:1.5.0
+
+COPY ldap/50-bootstrap.ldif /container/service/slapd/assets/config/bootstrap/ldif/custom/50-bootstrap.ldif
+COPY ldap/99-acl-userpassword.ldif /container/service/slapd/assets/config/bootstrap/ldif/custom/99-acl-userpassword.ldif

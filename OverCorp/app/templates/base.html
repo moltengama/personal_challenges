@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}OVERCORP Security Portal{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary:   #050a0f;
+      --bg-secondary: #080f18;
+      --bg-card:      #0b1622;
+      --bg-input:     #0d1c2e;
+      --accent:       #0aff9d;
+      --accent-dim:   #07c678;
+      --accent-glow:  rgba(10,255,157,0.18);
+      --red:          #ff3a5c;
+      --yellow:       #ffcc00;
+      --text-primary: #d4e8f0;
+      --text-muted:   #5a7a8a;
+      --border:       rgba(10,255,157,0.15);
+      --border-bright:rgba(10,255,157,0.45);
+      --font-mono:    'Share Tech Mono', monospace;
+      --font-ui:      'Rajdhani', sans-serif;
+      --font-head:    'Orbitron', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 15px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Scanline overlay */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.08) 2px,
+        rgba(0,0,0,0.08) 4px
+      );
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ── NAV ── */
+    nav {
+      background: rgba(8,15,24,0.95);
+      border-bottom: 1px solid var(--border-bright);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2rem;
+      height: 58px;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 0 20px rgba(10,255,157,0.08);
+    }
+
+    .nav-brand {
+      font-family: var(--font-head);
+      font-size: 1.1rem;
+      font-weight: 900;
+      color: var(--accent);
+      letter-spacing: 3px;
+      text-decoration: none;
+      text-shadow: 0 0 12px var(--accent);
+    }
+    .nav-brand span { color: var(--text-muted); font-weight: 400; font-size: 0.7rem; letter-spacing: 1px; display: block; }
+
+    .nav-links { display: flex; gap: 0.25rem; align-items: center; }
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-family: var(--font-ui);
+      font-weight: 600;
+      font-size: 0.85rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 0.4rem 1rem;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      transition: all 0.2s;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--accent);
+      border-color: var(--border-bright);
+      background: var(--accent-glow);
+      text-shadow: 0 0 8px var(--accent);
+    }
+    .nav-links .nav-logout {
+      color: var(--red);
+      border-color: rgba(255,58,92,0.3);
+    }
+    .nav-links .nav-logout:hover {
+      background: rgba(255,58,92,0.1);
+      border-color: var(--red);
+      text-shadow: 0 0 8px var(--red);
+    }
+
+    .nav-user {
+      display: flex; align-items: center; gap: 0.75rem;
+      font-size: 0.8rem; color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+    .nav-avatar {
+      width: 30px; height: 30px;
+      border-radius: 2px;
+      border: 1px solid var(--border-bright);
+      object-fit: cover;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    .page { max-width: 1100px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+
+    .page-header {
+      margin-bottom: 2rem;
+      border-left: 3px solid var(--accent);
+      padding-left: 1rem;
+    }
+    .page-header h1 {
+      font-family: var(--font-head);
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 2px;
+      text-shadow: 0 0 12px var(--accent-glow);
+    }
+    .page-header p {
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      margin-top: 0.25rem;
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    }
+
+    /* ── FORMS ── */
+    .form-group { margin-bottom: 1.25rem; }
+    .form-group label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: var(--accent-dim);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      padding: 0.65rem 0.9rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-group input:focus, .form-group textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.5rem;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 0.65rem 1.5rem;
+      border: 1px solid;
+      border-radius: 2px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover {
+      background: transparent;
+      color: var(--accent);
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+    .btn-outline {
+      background: transparent;
+      color: var(--accent);
+      border-color: var(--border-bright);
+    }
+    .btn-outline:hover {
+      background: var(--accent-glow);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+    .btn-danger {
+      background: transparent;
+      color: var(--red);
+      border-color: rgba(255,58,92,0.4);
+    }
+    .btn-danger:hover { background: rgba(255,58,92,0.1); }
+
+    /* ── ALERTS ── */
+    .alert {
+      padding: 0.75rem 1rem;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      margin-bottom: 1.25rem;
+      border-left: 3px solid;
+    }
+    .alert-error { background: rgba(255,58,92,0.08); border-color: var(--red); color: var(--red); }
+    .alert-success { background: rgba(10,255,157,0.06); border-color: var(--accent); color: var(--accent); }
+    .alert-warning { background: rgba(255,204,0,0.06); border-color: var(--yellow); color: var(--yellow); }
+
+    /* ── TABLE ── */
+    .oc-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .oc-table th {
+      background: rgba(10,255,157,0.06);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 0.7rem 1rem;
+      border-bottom: 1px solid var(--border-bright);
+      text-align: left;
+    }
+    .oc-table td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+    }
+    .oc-table tr:hover td { background: rgba(10,255,157,0.03); }
+
+    /* ── GRID ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+    @media (max-width: 768px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    /* ── BADGE ── */
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+    .badge-green { background: rgba(10,255,157,0.1); color: var(--accent); border: 1px solid var(--border-bright); }
+    .badge-red   { background: rgba(255,58,92,0.1); color: var(--red); border: 1px solid rgba(255,58,92,0.3); }
+    .badge-yellow{ background: rgba(255,204,0,0.1); color: var(--yellow); border: 1px solid rgba(255,204,0,0.3); }
+
+    /* Ticker bottom */
+    .ticker {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(5,10,15,0.92);
+      border-top: 1px solid var(--border);
+      height: 26px;
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex; align-items: center;
+    }
+    .ticker-inner {
+      white-space: nowrap;
+      animation: ticker-move 40s linear infinite;
+    }
+    @keyframes ticker-move {
+      from { transform: translateX(100vw); }
+      to   { transform: translateX(-100%); }
+    }
+  </style>
+  {% block extra_style %}{% endblock %}
+</head>
+<body>
+
+{% block nav %}
+<nav>
+  <a class="nav-brand" href="/dashboard">OVERCORP<span>Security Analysis Division</span></a>
+  {% if request.session.get('user') %}
+  <div class="nav-links">
+    <a href="/dashboard" {% if request.url.path == '/dashboard' %}class="active"{% endif %}>Dashboard</a>
+    <a href="/products" {% if request.url.path == '/products' %}class="active"{% endif %}>Productos</a>
+    <a href="/profile"  {% if request.url.path == '/profile'  %}class="active"{% endif %}>Perfil</a>
+    <a href="/logout" class="nav-logout">Salir</a>
+  </div>
+  <div class="nav-user">
+    {% set prof = profile if profile is defined else none %}
+    {% if prof %}
+    <img class="nav-avatar" src="{{ prof.avatar_url }}" onerror="this.src='/static/img/default_avatar.png'" alt="avatar">
+    {% endif %}
+    <span>{{ request.session['user']['uid'] }}</span>
+  </div>
+  {% endif %}
+</nav>
+{% endblock %}
+
+{% block content %}{% endblock %}
+
+<div class="ticker">
+  <div class="ticker-inner">
+    ◈ OVERCORP SECURITY PORTAL v2.4 &nbsp;|&nbsp; SISTEMA OPERACIONAL &nbsp;|&nbsp; ACCESO RESTRINGIDO A PERSONAL AUTORIZADO &nbsp;|&nbsp; TODOS LOS ACCESOS SON MONITOREADOS Y REGISTRADOS &nbsp;|&nbsp; OVERCORP © 2024 — ALL RIGHTS RESERVED &nbsp;|&nbsp; SOC NIVEL 3 ACTIVO &nbsp;|&nbsp; THREAT INTEL: NOMINAL &nbsp;|&nbsp; ◈ OVERCORP SECURITY PORTAL v2.4 &nbsp;|&nbsp; SISTEMA OPERACIONAL &nbsp;|&nbsp; ACCESO RESTRINGIDO A PERSONAL AUTORIZADO
+  </div>
+</div>
+
+</body>
+</html>

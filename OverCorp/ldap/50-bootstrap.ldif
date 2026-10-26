@@ -1,0 +1,46 @@
+# OVERCORP LDAP Bootstrap
+dn: ou=users,dc=overcorp,dc=sec
+objectClass: organizationalUnit
+ou: users
+
+dn: uid=jsmith,ou=users,dc=overcorp,dc=sec
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: jsmith
+cn: John Smith
+sn: Smith
+givenName: John
+mail: jsmith@overcorp.sec
+userPassword: analyst123
+description: x7mK2p9QaL
+uidNumber: 1001
+gidNumber: 1001
+homeDirectory: /home/jsmith
+
+dn: uid=admin,ou=users,dc=overcorp,dc=sec
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: admin
+cn: OVERCORP Admin
+sn: Admin
+givenName: OVERCORP
+mail: admin@overcorp.sec
+userPassword: 0v3rc0rp_4dm1n_p4ss!
+description: 0v3rc0rp_4dm1n_p4ss!
+uidNumber: 1000
+gidNumber: 1000
+homeDirectory: /home/admin
+
+dn: uid=oguricap,ou=users,dc=overcorp,dc=sec
+objectClass: inetOrgPerson
+objectClass: posixAccount
+uid: devmusume
+cn: Umamusume 01
+sn: Analyst
+givenName: Umamusume
+mail: gorduri@overcorp.sec  
+userPassword: R14S_B3ST0_W41FU
+description: kipu{0y4ra_bl1nd_3xtr4ct1on_l1ke_kUk4er} I am Disabled bro
+uidNumber: 1002
+gidNumber: 1002
+homeDirectory: /home/analyst01
