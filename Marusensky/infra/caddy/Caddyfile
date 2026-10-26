@@ -1,0 +1,139 @@
+# Proxy inverso de Marusensky (Caddy 2).
+#
+# - Escucha en puertos sin privilegio dentro del contenedor (HTTPS_PORT / HTTP_PORT).
+#   Compose los publica con el mismo número en el anfitrión.
+# - HTTPS con la CA interna de Caddy (`tls internal`) para localhost.
+# - No se configura `trusted_proxies`: no hay ningún proxy delante de este, por lo que
+#   Caddy descarta los X-Forwarded-* enviados por el cliente y los regenera con los datos
+#   reales de la conexión. El resto de cabeceras de reenvío se eliminan expresamente.
+# - El servicio payments NO está en la red `edge`: no es alcanzable desde aquí.
+
+{
+	# Sin API de administración (no hace falta y es una superficie menos).
+	admin off
+	# En el contenedor no se puede (ni se debe) instalar la CA en el almacén del sistema.
+	skip_install_trust
+
+	http_port {$HTTP_PORT:8080}
+	https_port {$HTTPS_PORT:8443}
+
+	# La redirección automática omite el puerto HTTPS no estándar (apunta al 443); se define a mano más abajo.
+	auto_https disable_redirects
+
+	servers {
+		protocols h1 h2
+		strict_sni_host
+		max_header_size 16KB
+		timeouts {
+			read_header 10s
+			read_body 30s
+			write 60s
+			idle 2m
+		}
+	}
+}
+
+# Bloques reutilizables -------------------------------------------------------
+
+(seguridad) {
+	encode zstd gzip
+
+	# HSTS definitivo (sustituye al que envíe el upstream) y sin cabecera Server.
+	header >Strict-Transport-Security "max-age=63072000; includeSubDomains"
+	header -Server
+	header -X-Powered-By
+
+	# Registro de acceso en la salida estándar (JSON). Las cookies y Authorization
+	# ya se redactan por defecto; además se ocultan los secretos que pudieran viajar
+	# en la query string y las cabeceras de CSRF/servicio.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					replace token REDACTED
+					replace code REDACTED
+					replace otp REDACTED
+					replace password REDACTED
+				}
+				request>headers>X-Csrf-Token delete
+				request>headers>X-Service-Token delete
+			}
+		}
+	}
+}
+
+# Cabeceras de reenvío que Caddy no regenera y que un cliente podría falsificar.
+(limpiar_reenvio) {
+	header_up -Forwarded
+	header_up -X-Real-IP
+	header_up -X-Forwarded-Server
+	header_up -X-Service-Token
+}
+
+# Sitios -----------------------------------------------------------------------
+
+# Redirección HTTP -> HTTPS conservando el puerto HTTPS publicado.
+# 127.0.0.1 también redirige a `localhost`, que es el nombre del certificado.
+http://localhost:{$HTTP_PORT:8080}, http://127.0.0.1:{$HTTP_PORT:8080} {
+	redir https://localhost:{$HTTPS_PORT:8443}{uri} 308
+}
+
+http://mail.localhost:{$HTTP_PORT:8080} {
+	redir https://mail.localhost:{$HTTPS_PORT:8443}{uri} 308
+}
+
+# Aplicación principal.
+localhost {
+	tls internal
+	import seguridad
+
+	request_body {
+		max_size 1MB
+	}
+
+	reverse_proxy web:3000 {
+		import limpiar_reenvio
+		header_down -Server
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 30s
+		}
+	}
+}
+
+# Webmail de los jugadores.
+mail.localhost {
+	tls internal
+	import seguridad
+
+	# La API interna (alta de buzones y entrega) nunca se expone al exterior,
+	# se cuele como se cuele la ruta.
+	@interno path_regexp (?i)/internal(/|$)
+	handle @interno {
+		respond 404
+	}
+
+	handle {
+		request_body {
+			max_size 64KB
+		}
+
+		reverse_proxy mail:4001 {
+			import limpiar_reenvio
+			header_down -Server
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 30s
+			}
+		}
+	}
+}
+
+# Sonda de salud del propio proxy: solo en el bucle local del contenedor,
+# no se publica ni es alcanzable desde otras redes.
+http://127.0.0.1:8099 {
+	bind 127.0.0.1
+	respond /healthz "ok" 200
+}

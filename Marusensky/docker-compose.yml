@@ -1,0 +1,387 @@
+# Marusensky: casa de apuestas de carreras (Umamusume).
+#
+# Uso:  node scripts/gen-env.mjs  &&  docker compose up --build
+# Toda la configuración sale de `.env` (plantilla: .env.example). Ningún secreto tiene valor por defecto:
+# `${VAR:?}` aborta si falta, y además los servicios rechazan valores de ejemplo o triviales al arrancar.
+#
+# Redes (todas internas salvo `public`; cada una une SOLO a quienes deben hablarse):
+#   public      - solo el proxy; es la única con salida/entrada hacia el anfitrión.
+#   edge        - proxy, web y mail (el proxy habla con ambos; web entrega correo a mail).
+#   paynet      - web <-> payments. Nadie más llega a payments (ni el proxy ni mail).
+#   cache       - web <-> redis.
+#   db_web      - postgres + web                (y la tarea migrate-web)
+#   db_mail     - postgres + mail               (y la tarea migrate-mail)
+#   db_payments - postgres + payments           (y la tarea migrate-payments)
+# Así, un `mail` comprometido (parsea HTTP no confiable) no tiene ruta hacia payments ni hacia redis.
+#
+# Migraciones: las ejecutan tareas de un solo uso (migrate-*) con el rol PROPIETARIO del esquema; los
+# servicios arrancan después con MIGRATIONS_MODE=off y un rol de ejecución sin permisos DDL.
+#
+# Imágenes base fijadas por digest (tag@sha256). Digests resueltos el 2026-10-25 desde Docker Hub; para
+# actualizarlos: `docker buildx imagetools inspect <imagen>:<tag>` y sustituir el sha256.
+
+name: marusensky
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 20s
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+# Tarea de un solo uso: misma imagen que el servicio, sin reinicios.
+x-oneshot: &oneshot
+  restart: "no"
+  stop_grace_period: 10s
+
+x-web-build: &web-build
+  context: .
+  dockerfile: Dockerfile.web
+x-mail-build: &mail-build
+  context: .
+  dockerfile: Dockerfile.mail
+x-payments-build: &payments-build
+  context: .
+  dockerfile: Dockerfile.payments
+
+# Entorno de cada aplicación (compartido con su tarea de migración).
+x-web-env: &web-env
+  NODE_ENV: production
+  PORT: "3000"
+  HOSTNAME: 0.0.0.0
+  DATABASE_URL: postgresql://web:${WEB_DB_PASSWORD:?define WEB_DB_PASSWORD en .env}@postgres:5432/${POSTGRES_DB:-marusensky}
+  REDIS_URL: redis://:${REDIS_PASSWORD:?define REDIS_PASSWORD en .env}@redis:6379
+  SESSION_SECRET: ${SESSION_SECRET:?define SESSION_SECRET en .env}
+  APP_ORIGIN: ${APP_ORIGIN:-https://localhost:8443}
+  MAIL_URL: http://mail:4001
+  MAIL_PUBLIC_URL: ${MAIL_PUBLIC_URL:-https://mail.localhost:8443}
+  MAIL_SERVICE_TOKEN: ${MAIL_SERVICE_TOKEN:?define MAIL_SERVICE_TOKEN en .env}
+  PAYMENTS_URL: http://payments:4002
+  PAYMENTS_SERVICE_TOKEN: ${PAYMENTS_SERVICE_TOKEN:?define PAYMENTS_SERVICE_TOKEN en .env}
+  MAIL_DOMAIN: ${MAIL_DOMAIN:-mail.localhost}
+  # Un único salto de proxy de confianza (Caddy) delante de la aplicación.
+  TRUST_PROXY_HOPS: "1"
+  # Flag del reto (CTF), entregada por correo al completar la cadena.
+  CTF_FLAG: ${CTF_FLAG:?define CTF_FLAG en .env}
+
+x-mail-env: &mail-env
+  NODE_ENV: production
+  PORT: "4001"
+  DATABASE_URL: postgresql://mail:${MAIL_DB_PASSWORD:?define MAIL_DB_PASSWORD en .env}@postgres:5432/${POSTGRES_DB:-marusensky}
+  SERVICE_TOKEN: ${MAIL_SERVICE_TOKEN:?define MAIL_SERVICE_TOKEN en .env}
+  MAIL_DOMAIN: ${MAIL_DOMAIN:-mail.localhost}
+  COOKIE_SECURE: ${COOKIE_SECURE:-true}
+  # Saltos de proxy de confianza: solo Caddy (red edge) delante. Un número, nunca "todos": la IP del
+  # cliente es la entrada que añadió Caddy (la última de X-Forwarded-For), no una inventada a la izquierda.
+  TRUST_PROXY_HOPS: "1"
+  # Origen público del webmail (el navegador envía este Origin en los POST).
+  WEBMAIL_ALLOWED_ORIGINS: ${MAIL_PUBLIC_URL:-https://mail.localhost:8443}
+
+x-payments-env: &payments-env
+  NODE_ENV: production
+  PORT: "4002"
+  DATABASE_URL: postgresql://payments:${PAYMENTS_DB_PASSWORD:?define PAYMENTS_DB_PASSWORD en .env}@postgres:5432/${POSTGRES_DB:-marusensky}
+  SERVICE_TOKEN: ${PAYMENTS_SERVICE_TOKEN:?define PAYMENTS_SERVICE_TOKEN en .env}
+  # Clave HMAC (32 bytes en hex) de las huellas de tarjeta; el PAN no se guarda.
+  CARD_VAULT_KEY: ${CARD_VAULT_KEY:?define CARD_VAULT_KEY en .env (64 hex)}
+
+services:
+  # ---------------------------------------------------------------- proxy
+  proxy:
+    <<: *hardening
+    image: caddy:2@sha256:504a44d7d74bd2bc28a66afc4774912fc21223ca8a67734af1c54ab2f999b489
+    # La imagen oficial de Caddy lleva la capacidad de archivo cap_net_bind_service en /usr/bin/caddy; con
+    # `cap_drop: [ALL]` el kernel rechazaría ejecutarlo (EPERM). Se devuelve SOLO esa capacidad.
+    cap_add: [NET_BIND_SERVICE]
+    depends_on:
+      web:
+        condition: service_healthy
+      mail:
+        condition: service_healthy
+    environment:
+      HTTPS_PORT: ${HTTPS_PORT:-8443}
+      HTTP_PORT: ${HTTP_PORT:-8080}
+    ports:
+      # Por defecto solo en el bucle local; BIND_ADDRESS=0.0.0.0 para exponerlo en la red.
+      - "${BIND_ADDRESS:-127.0.0.1}:${HTTPS_PORT:-8443}:${HTTPS_PORT:-8443}"
+      - "${BIND_ADDRESS:-127.0.0.1}:${HTTP_PORT:-8080}:${HTTP_PORT:-8080}"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Persiste la CA interna para no tener que volver a confiar en ella tras cada reinicio.
+      - caddy_data:/data
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777
+      - /config:rw,noexec,nosuid,nodev,size=8m
+    networks: [public, edge]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8099/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 256
+
+  # ------------------------------------------------------------------ web
+  migrate-web:
+    <<: [*oneshot, *hardening]
+    build: *web-build
+    image: marusensky/web:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *web-env
+      MIGRATIONS_MODE: only
+      MIGRATOR_DATABASE_URL: postgresql://web_migrator:${WEB_MIGRATOR_PASSWORD:?define WEB_MIGRATOR_PASSWORD en .env}@postgres:5432/${POSTGRES_DB:-marusensky}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+      - /app/apps/web/.next/cache:rw,noexec,nosuid,nodev,size=128m,uid=10001,gid=10001,mode=0700
+    networks: [db_web]
+    healthcheck:
+      disable: true
+    mem_limit: 768m
+    memswap_limit: 768m
+    pids_limit: 256
+
+  web:
+    <<: *hardening
+    build: *web-build
+    image: marusensky/web:local
+    depends_on:
+      migrate-web:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mail:
+        condition: service_healthy
+      payments:
+        condition: service_healthy
+    environment:
+      <<: *web-env
+      MIGRATIONS_MODE: "off"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+      # Caché de Next.js (única ruta de escritura en tiempo de ejecución).
+      - /app/apps/web/.next/cache:rw,noexec,nosuid,nodev,size=128m,uid=10001,gid=10001,mode=0700
+    networks: [edge, db_web, paynet, cache]
+    mem_limit: 768m
+    memswap_limit: 768m
+    pids_limit: 256
+
+  # ----------------------------------------------------------------- mail
+  migrate-mail:
+    <<: [*oneshot, *hardening]
+    build: *mail-build
+    image: marusensky/mail:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *mail-env
+      MIGRATIONS_MODE: only
+      MIGRATOR_DATABASE_URL: postgresql://mail_migrator:${MAIL_MIGRATOR_PASSWORD:?define MAIL_MIGRATOR_PASSWORD en .env}@postgres:5432/${POSTGRES_DB:-marusensky}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    networks: [db_mail]
+    healthcheck:
+      disable: true
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 128
+
+  mail:
+    <<: *hardening
+    build: *mail-build
+    image: marusensky/mail:local
+    depends_on:
+      migrate-mail:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *mail-env
+      MIGRATIONS_MODE: "off"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    # Solo `edge` (proxy y web) y su base de datos: sin ruta hacia payments ni redis.
+    networks: [edge, db_mail]
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 128
+
+  # ------------------------------------------------------------- payments
+  migrate-payments:
+    <<: [*oneshot, *hardening]
+    build: *payments-build
+    image: marusensky/payments:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *payments-env
+      MIGRATIONS_MODE: only
+      MIGRATOR_DATABASE_URL: postgresql://payments_migrator:${PAYMENTS_MIGRATOR_PASSWORD:?define PAYMENTS_MIGRATOR_PASSWORD en .env}@postgres:5432/${POSTGRES_DB:-marusensky}
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    networks: [db_payments]
+    healthcheck:
+      disable: true
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 128
+
+  payments:
+    <<: *hardening
+    build: *payments-build
+    image: marusensky/payments:local
+    depends_on:
+      migrate-payments:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *payments-env
+      MIGRATIONS_MODE: "off"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=32m,mode=1777
+    # Solo web (paynet) y su base de datos: ni el proxy, ni mail, ni redis llegan hasta aquí.
+    networks: [paynet, db_payments]
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 128
+
+  # ------------------------------------------------------------- postgres
+  postgres:
+    <<: *hardening
+    image: postgres:16-alpine@sha256:f4610795587492cd4fb887c2dc3de301b813278bb6f616992061141b5f15ac36
+    # Usuario `postgres` de la imagen alpine: el proceso nunca se ejecuta como root.
+    user: "70:70"
+    # Antes de inicializar nada se rechazan contraseñas vacías, de ejemplo o triviales (ver el script).
+    entrypoint:
+      - /bin/sh
+      - /usr/local/bin/check-secrets.sh
+      - POSTGRES_PASSWORD
+      - WEB_DB_PASSWORD
+      - MAIL_DB_PASSWORD
+      - PAYMENTS_DB_PASSWORD
+      - WEB_MIGRATOR_PASSWORD
+      - MAIL_MIGRATOR_PASSWORD
+      - PAYMENTS_MIGRATOR_PASSWORD
+      - "--"
+      - docker-entrypoint.sh
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-marusensky_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:-marusensky}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --data-checksums"
+      # Solo las lee infra/postgres/init.sh durante la primera inicialización.
+      WEB_DB_PASSWORD: ${WEB_DB_PASSWORD:?define WEB_DB_PASSWORD en .env}
+      MAIL_DB_PASSWORD: ${MAIL_DB_PASSWORD:?define MAIL_DB_PASSWORD en .env}
+      PAYMENTS_DB_PASSWORD: ${PAYMENTS_DB_PASSWORD:?define PAYMENTS_DB_PASSWORD en .env}
+      WEB_MIGRATOR_PASSWORD: ${WEB_MIGRATOR_PASSWORD:?define WEB_MIGRATOR_PASSWORD en .env}
+      MAIL_MIGRATOR_PASSWORD: ${MAIL_MIGRATOR_PASSWORD:?define MAIL_MIGRATOR_PASSWORD en .env}
+      PAYMENTS_MIGRATOR_PASSWORD: ${PAYMENTS_MIGRATOR_PASSWORD:?define PAYMENTS_MIGRATOR_PASSWORD en .env}
+    command:
+      - postgres
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - log_connections=on
+      - -c
+      - log_disconnections=on
+      - -c
+      - max_connections=100
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+      - ./infra/check-secrets.sh:/usr/local/bin/check-secrets.sh:ro
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+      - /var/run/postgresql:rw,noexec,nosuid,nodev,size=8m,uid=70,gid=70,mode=0755
+    # Una red por servicio: cada uno solo ve a postgres, no a los demás.
+    networks: [db_web, db_mail, db_payments]
+    healthcheck:
+      # Por TCP (-h): durante la inicialización el servidor temporal solo escucha en el socket
+      # Unix, así que el contenedor no se declara sano hasta que termine init.sh.
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 200
+
+  # ---------------------------------------------------------------- redis
+  redis:
+    <<: *hardening
+    image: redis:7-alpine@sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541
+    # Usuario `redis` de la imagen alpine: sin root, sin necesidad de chown/gosu.
+    user: "999:1000"
+    # Rechaza una contraseña vacía, de ejemplo o trivial antes de arrancar Redis.
+    entrypoint:
+      - /bin/sh
+      - /usr/local/bin/check-secrets.sh
+      - REDIS_PASSWORD
+      - "--"
+    command:
+      - sh
+      - -c
+      - exec redis-server /usr/local/etc/redis/redis.conf --requirepass "$$REDIS_PASSWORD"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?define REDIS_PASSWORD en .env}
+      # redis-cli lo usa para autenticarse en el healthcheck sin pasar la clave por argumentos.
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - ./infra/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ./infra/check-secrets.sh:/usr/local/bin/check-secrets.sh:ro
+    tmpfs:
+      # Sin persistencia: el directorio de trabajo es efímero.
+      - /data:rw,noexec,nosuid,nodev,size=16m,uid=999,gid=1000,mode=0700
+    networks: [cache]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    mem_limit: 192m
+    memswap_limit: 192m
+    pids_limit: 64
+
+networks:
+  public:
+    driver: bridge
+  edge:
+    driver: bridge
+    internal: true
+  paynet:
+    driver: bridge
+    internal: true
+  cache:
+    driver: bridge
+    internal: true
+  db_web:
+    driver: bridge
+    internal: true
+  db_mail:
+    driver: bridge
+    internal: true
+  db_payments:
+    driver: bridge
+    internal: true
+
+volumes:
+  pgdata:
+  caddy_data:

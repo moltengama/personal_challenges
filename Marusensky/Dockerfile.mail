@@ -1,0 +1,53 @@
+# Servicio de correo (Fastify). Contexto de construcción: raíz del repositorio.
+#   docker build -f Dockerfile.mail -t marusensky/mail:local .
+# Imagen base fijada por digest (resuelto el 2026-10-25); actualizar con `docker buildx imagetools inspect node:22-slim`.
+ARG NODE_IMAGE=node:22-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d
+
+# ---- build: dependencias completas + compilación de shared y mail ------------
+FROM ${NODE_IMAGE} AS build
+WORKDIR /repo
+# Solo los manifiestos primero: la capa de `npm ci` se reutiliza mientras no cambien.
+COPY package.json package-lock.json ./
+COPY packages/shared/package.json packages/shared/package.json
+COPY services/mail/package.json services/mail/package.json
+COPY services/payments/package.json services/payments/package.json
+COPY apps/web/package.json apps/web/package.json
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --ignore-scripts --no-audit --no-fund \
+      -w @marusensky/shared -w @marusensky/mail
+COPY tsconfig.base.json ./
+COPY packages/shared packages/shared
+COPY services/mail services/mail
+RUN npm run build -w @marusensky/shared \
+ && npm run build -w @marusensky/mail
+
+# ---- runtime-deps: solo dependencias de producción + artefactos compilados ---
+FROM ${NODE_IMAGE} AS runtime-deps
+WORKDIR /repo
+COPY package.json package-lock.json ./
+COPY packages/shared/package.json packages/shared/package.json
+COPY services/mail/package.json services/mail/package.json
+COPY services/payments/package.json services/payments/package.json
+COPY apps/web/package.json apps/web/package.json
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --omit=dev --ignore-scripts --no-audit --no-fund \
+      -w @marusensky/shared -w @marusensky/mail
+COPY --from=build /repo/packages/shared/dist packages/shared/dist
+COPY --from=build /repo/services/mail/dist services/mail/dist
+
+# ---- final: imagen mínima, sin dependencias de desarrollo, usuario sin privilegios
+FROM ${NODE_IMAGE} AS runtime
+ENV NODE_ENV=production \
+    PORT=4001
+RUN groupadd --system --gid 10001 app \
+ && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+WORKDIR /app
+# Propiedad de root y solo lectura para `app`: el código no es modificable en ejecución.
+COPY --from=runtime-deps /repo/ ./
+COPY infra/healthcheck.mjs /usr/local/lib/healthcheck.mjs
+USER app
+WORKDIR /app/services/mail
+EXPOSE 4001
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
+  CMD ["node", "/usr/local/lib/healthcheck.mjs", "http://127.0.0.1:4001/health"]
+CMD ["node", "dist/index.js"]

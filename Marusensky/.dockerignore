@@ -1,0 +1,29 @@
+# Contexto de construcción mínimo: nada de secretos, artefactos ni dependencias locales.
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+
+# Secretos y entornos locales (solo se conserva la plantilla)
+**/.env
+**/.env.*
+!.env.example
+
+# Control de versiones y metadatos del repositorio
+.git
+.gitignore
+.gitattributes
+.DS_Store
+
+# No se necesitan dentro de las imágenes
+docs
+scripts
+README.md
+docker-compose*.yml
+infra/postgres
+infra/caddy
+infra/redis
+infra/compose.dev.yml
+infra/check-secrets.sh

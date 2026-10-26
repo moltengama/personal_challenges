@@ -1,0 +1,498 @@
+/* Tema pastel de hipódromo para pagos. Sin estilos en línea (compatible con CSP estricta). */
+
+.page,
+.badge,
+.panel,
+.inlineForm,
+.balanceLink,
+.balanceOffline {
+  --pk-pink: #ffd9e8;
+  --pk-pink-strong: #ff7fb0;
+  --pk-mint: #d6f5e6;
+  --pk-mint-strong: #3aa57a;
+  --pk-sky: #d9ecff;
+  --pk-sky-strong: #4a8fd6;
+  --pk-lemon: #fff1bd;
+  --pk-lemon-strong: #b98a00;
+  --pk-lilac: #e9defc;
+  --pk-ink: #2c2f4a;
+  --pk-ink-soft: #5d6180;
+  --pk-line: #e6dff0;
+  --pk-card: #ffffff;
+  --pk-danger: #c93c5b;
+  --pk-danger-bg: #ffe3ea;
+  --pk-radius: 16px;
+  color: var(--pk-ink);
+}
+
+/* ---------- Estructura de página ---------- */
+
+.page {
+  display: grid;
+  gap: 20px;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: 0.01em;
+}
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--pk-ink-soft);
+  font-size: 0.95rem;
+}
+
+.grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 820px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.panel {
+  background: var(--pk-card);
+  border: 2px solid var(--pk-line);
+  border-radius: var(--pk-radius);
+  padding: 18px;
+  box-shadow: 0 6px 0 var(--pk-pink);
+}
+
+.panelTitle {
+  margin: 0 0 12px;
+  font-size: 1.1rem;
+}
+
+.mutedText {
+  color: var(--pk-ink-soft);
+  font-size: 0.92rem;
+  margin: 0;
+}
+
+.empty {
+  padding: 24px 12px;
+  text-align: center;
+  color: var(--pk-ink-soft);
+  background: var(--pk-lilac);
+  border-radius: 12px;
+}
+
+.link {
+  color: var(--pk-sky-strong);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Formularios ---------- */
+
+.form {
+  display: grid;
+  gap: 14px;
+}
+
+.row {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--pk-ink);
+}
+
+.input,
+.select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--pk-ink);
+  background: #fffdfd;
+  border: 2px solid var(--pk-line);
+  border-radius: 12px;
+}
+
+.input:focus-visible,
+.select:focus-visible,
+.btn:focus-visible,
+.btnGhost:focus-visible,
+.btnDanger:focus-visible,
+.chip:focus-visible,
+.balanceLink:focus-visible {
+  outline: 3px solid var(--pk-sky-strong);
+  outline-offset: 2px;
+}
+
+.input:disabled,
+.select:disabled {
+  opacity: 0.6;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--pk-ink-soft);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 36px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--pk-ink);
+  background: var(--pk-lemon);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--pk-lemon-strong);
+}
+
+.payout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--pk-mint);
+  border-radius: 12px;
+  font-size: 0.95rem;
+}
+
+.payoutValue {
+  font-weight: 800;
+  color: var(--pk-mint-strong);
+}
+
+/* ---------- Botones ---------- */
+
+.btn,
+.btnGhost,
+.btnDanger {
+  min-height: 44px;
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 800;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.btn {
+  color: #fff;
+  background: var(--pk-pink-strong);
+  box-shadow: 0 4px 0 #d95a8e;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #d95a8e;
+}
+
+.btnGhost {
+  color: var(--pk-ink);
+  background: var(--pk-sky);
+  border-color: var(--pk-sky-strong);
+}
+
+.btnDanger {
+  color: var(--pk-danger);
+  background: var(--pk-danger-bg);
+  border-color: var(--pk-danger);
+}
+
+.btn:disabled,
+.btnGhost:disabled,
+.btnDanger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btnSmall {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn,
+  .btnGhost,
+  .btnDanger {
+    transition: none;
+  }
+}
+
+/* ---------- Avisos ---------- */
+
+.alert,
+.notice {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.alert {
+  color: var(--pk-danger);
+  background: var(--pk-danger-bg);
+  border: 2px solid var(--pk-danger);
+}
+
+.notice {
+  color: #1f6b4d;
+  background: var(--pk-mint);
+  border: 2px solid var(--pk-mint-strong);
+}
+
+/* ---------- Saldo ---------- */
+
+.balanceLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  color: var(--pk-ink);
+  background: var(--pk-lemon);
+  border: 2px solid var(--pk-lemon-strong);
+  border-radius: 999px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.coin {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6c9, #ffd23f 60%, #e0a800);
+  border: 2px solid #e0a800;
+  box-sizing: border-box;
+}
+
+.balanceUnit {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--pk-ink-soft);
+}
+
+.balanceOffline {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--pk-ink-soft);
+}
+
+.bigBalance {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 20px;
+  background: linear-gradient(135deg, var(--pk-lemon), var(--pk-pink));
+  border-radius: var(--pk-radius);
+  border: 2px solid var(--pk-line);
+}
+
+.bigBalanceValue {
+  font-size: 2.4rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.bigBalanceUnit {
+  font-weight: 700;
+  color: var(--pk-ink-soft);
+}
+
+/* ---------- Tablas ---------- */
+
+.tableWrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 2px solid var(--pk-line);
+  background: var(--pk-card);
+}
+
+.table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.table th,
+.table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--pk-line);
+  color: var(--pk-ink);
+}
+
+.table th {
+  background: var(--pk-lilac);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+.num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.gain {
+  color: var(--pk-mint-strong);
+  font-weight: 800;
+}
+
+.loss {
+  color: var(--pk-danger);
+  font-weight: 800;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.badgeOpen {
+  color: #1f4f86;
+  background: var(--pk-sky);
+}
+
+.badgeWon {
+  color: #1f6b4d;
+  background: var(--pk-mint);
+}
+
+.badgeLost {
+  color: var(--pk-danger);
+  background: var(--pk-danger-bg);
+}
+
+/* ---------- Tarjetas ---------- */
+
+.cardList {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.creditCard {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  color: var(--pk-ink);
+  background: linear-gradient(135deg, var(--pk-sky), var(--pk-lilac) 60%, var(--pk-pink));
+  border: 2px solid var(--pk-line);
+  border-radius: var(--pk-radius);
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardBrand {
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.cardNumber {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 0.85rem;
+  color: var(--pk-ink-soft);
+}
+
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- Apuesta en carrera ---------- */
+
+.inlineForm {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  background: var(--pk-card);
+  border: 2px solid var(--pk-line);
+  border-radius: var(--pk-radius);
+  box-shadow: 0 5px 0 var(--pk-mint);
+}
+
+@media (max-width: 480px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .bigBalanceValue {
+    font-size: 2rem;
+  }
+}

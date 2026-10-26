@@ -1,0 +1,63 @@
+# Aplicación web (Next.js 15, salida `standalone`). Contexto: raíz del repositorio.
+#   docker build -f Dockerfile.web -t marusensky/web:local .
+# Imagen base fijada por digest (resuelto el 2026-10-25); actualizar con `docker buildx imagetools inspect node:22-slim`.
+ARG NODE_IMAGE=node:22-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d
+
+# ---- build: dependencias completas + `next build` ----------------------------
+FROM ${NODE_IMAGE} AS build
+WORKDIR /repo
+ENV NEXT_TELEMETRY_DISABLED=1
+# Solo los manifiestos primero: la capa de `npm ci` se reutiliza mientras no cambien.
+COPY package.json package-lock.json ./
+COPY packages/shared/package.json packages/shared/package.json
+COPY services/mail/package.json services/mail/package.json
+COPY services/payments/package.json services/payments/package.json
+COPY apps/web/package.json apps/web/package.json
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --ignore-scripts --no-audit --no-fund \
+      -w @marusensky/shared -w @marusensky/web
+COPY tsconfig.base.json ./
+COPY packages/shared packages/shared
+COPY apps/web apps/web
+# `public` y `db` pueden no existir todavía: se crean vacíos para que los COPY posteriores no fallen.
+RUN mkdir -p apps/web/public apps/web/db/migrations \
+ && npm run build -w @marusensky/shared
+# Valores ficticios SOLO para esta orden (no se guardan en ninguna variable de la imagen):
+# `next build` importa módulos de servidor que validan el entorno. No se conecta a nada.
+RUN DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build \
+    REDIS_URL=redis://127.0.0.1:6379 \
+    SESSION_SECRET=7f3a9c1e5b2d48a6c0e19f7b3d5a8e24 \
+    APP_ORIGIN=https://localhost:8443 \
+    MAIL_URL=http://127.0.0.1:4001 \
+    MAIL_PUBLIC_URL=https://mail.localhost:8443 \
+    MAIL_SERVICE_TOKEN=b81d0e4a7c3f59261ae8d4b7035c9f1e \
+    PAYMENTS_URL=http://127.0.0.1:4002 \
+    PAYMENTS_SERVICE_TOKEN=4c9e2a7d1f6b83059ad2e7c4b18f3d60 \
+    MAIL_DOMAIN=mail.localhost \
+    npm run build -w @marusensky/web
+
+# ---- final: solo la salida standalone (dependencias de producción trazadas) ---
+FROM ${NODE_IMAGE} AS runtime
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    HOSTNAME=0.0.0.0 \
+    PORT=3000 \
+    MIGRATIONS_DIR=/app/apps/web/db/migrations
+RUN groupadd --system --gid 10001 app \
+ && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
+WORKDIR /app
+# Con outputFileTracingRoot en la raíz del monorepo, standalone replica la estructura:
+#   /app/apps/web/server.js, /app/node_modules, /app/packages/shared/...
+COPY --from=build /repo/apps/web/.next/standalone ./
+COPY --from=build /repo/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build /repo/apps/web/public ./apps/web/public
+# Migraciones SQL: se leen en tiempo de ejecución y no las rastrea el trazado de Next.
+COPY --from=build /repo/apps/web/db ./apps/web/db
+COPY infra/healthcheck.mjs /usr/local/lib/healthcheck.mjs
+# El código es de root y de solo lectura para `app`; la caché de Next va en un tmpfs (ver compose).
+USER app
+WORKDIR /app/apps/web
+EXPOSE 3000
+HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
+  CMD ["node", "/usr/local/lib/healthcheck.mjs", "http://127.0.0.1:3000/api/health"]
+CMD ["node", "server.js"]

@@ -1,0 +1,20 @@
+# Solo para desarrollo local: publica PostgreSQL y Redis únicamente en el bucle local
+# (127.0.0.1) para ejecutar web/mail/payments con `npm run dev` fuera de Docker.
+#
+#   docker compose -f docker-compose.yml -f infra/compose.dev.yml up -d postgres redis
+#
+# Las redes de datos (db_*, cache) son internas y no admiten puertos publicados, así que ambos servicios
+# se conectan además a `devnet`. No uses este fichero en un despliegue real.
+services:
+  postgres:
+    networks: [devnet]
+    ports:
+      - "127.0.0.1:${POSTGRES_PUBLISH_PORT:-55432}:5432"
+  redis:
+    networks: [devnet]
+    ports:
+      - "127.0.0.1:${REDIS_PUBLISH_PORT:-56379}:6379"
+
+networks:
+  devnet:
+    driver: bridge
