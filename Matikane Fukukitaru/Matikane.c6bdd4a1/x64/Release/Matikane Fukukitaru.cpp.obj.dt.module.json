@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "Matikane.c6bdd4a1\\x64\\Release\\Matikane Fukukitaru.obj",
+            "outputs": [
+                "Matikane.c6bdd4a1\\x64\\Release\\Matikane Fukukitaru.cpp.obj.dt.module.json",
+                "Matikane.c6bdd4a1\\x64\\Release\\Matikane Fukukitaru.cpp.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

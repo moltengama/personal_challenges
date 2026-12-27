@@ -1,0 +1,40 @@
+﻿  Installing vcpkg dependencies to C:\Users\molte\Documents\maldev\Matikane Fukukitaru\vcpkg_installed\x64-windows\
+  "C:\Users\molte\Documents\vcpkg\vcpkg.exe" install  --x-wait-for-lock --triplet "x64-windows" --vcpkg-root "C:\Users\molte\Documents\vcpkg\\" "--x-manifest-root=C:\Users\molte\Documents\maldev\Matikane Fukukitaru\\" "--x-install-root=C:\Users\molte\Documents\maldev\Matikane Fukukitaru\vcpkg_installed\x64-windows\\" 
+  Detectando hash del compilador para el triplete x64-windows...
+  Se encontró el compilador: C:/Program Files/Microsoft Visual Studio/18/Insiders/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe
+  Se compilarán e instalarán los siguientes paquetes:
+      openssl:x64-windows@3.6.3
+    * vcpkg-cmake:x64-windows@2024-04-23
+    * vcpkg-cmake-config:x64-windows@2024-05-23
+    * vcpkg-cmake-get-vars:x64-windows@2025-05-29
+  Se modificarán paquetes adicionales (*) para completar esta operación.
+  Se restauraron 4 paquetes de C:\Users\molte\AppData\Local\vcpkg\archives en 596 ms. Use --debug para ver más detalles.
+  Instalando 1/4 vcpkg-cmake:x64-windows@2024-04-23...
+  ABI del paquete vcpkg-cmake:x64-windows@2024-04-23: 9869b04895f49ffee5b5391674a725e44d8167803edb7aff8051ba065b412576
+  Tiempo transcurrido para controlar vcpkg-cmake:x64-windows: 41.1 ms
+  Instalando 2/4 vcpkg-cmake-get-vars:x64-windows@2025-05-29...
+  ABI del paquete vcpkg-cmake-get-vars:x64-windows@2025-05-29: db24250f5fb391b6a1090824497deb8006ee55a15316aa94d7a81fb611119851
+  Tiempo transcurrido para controlar vcpkg-cmake-get-vars:x64-windows: 31.3 ms
+  Instalando 3/4 vcpkg-cmake-config:x64-windows@2024-05-23...
+  ABI del paquete vcpkg-cmake-config:x64-windows@2024-05-23: 1b115e07875b8efed7e6dd8c2c527ba4a9ddc30276092be564a4f286d3be5490
+  Tiempo transcurrido para controlar vcpkg-cmake-config:x64-windows: 31.4 ms
+  Instalando 4/4 openssl:x64-windows@3.6.3...
+  ABI del paquete openssl:x64-windows@3.6.3: 68f1adefd2d0269b78b2a8e1d805585b9c591fea09b2b3604ec6e97a00d6790f
+  Tiempo transcurrido para controlar openssl:x64-windows: 186 ms
+  Los propietarios le conceden una licencia para el contenido instalado. Microsoft no se hace responsable de los paquetes de terceros ni concede licencias para los mismos.
+  Los paquetes instalados en esta instalación de vcpkg declaran las siguientes licencias:
+  Apache-2.0
+  MIT
+  openssl is compatible with built-in CMake targets:
+  
+    find_package(OpenSSL REQUIRED)
+    target_link_libraries(main PRIVATE OpenSSL::SSL)
+    target_link_libraries(main PRIVATE OpenSSL::Crypto)
+  
+  Todas las instalaciones solicitadas se completaron correctamente en: 294 ms
+  Matikane Fukukitaru.cpp
+C:\Users\molte\Documents\maldev\Matikane Fukukitaru\Matikane Fukukitaru.cpp(79,15): warning C4267: 'argumento': conversión de 'size_t' a 'int'; posible pérdida de datos
+  Matikane Fukukitaru.vcxproj -> C:\Users\molte\Documents\maldev\Matikane Fukukitaru\x64\Debug\Matikane Fukukitaru.exe
+  C:\Users\molte\Documents\maldev\Matikane Fukukitaru\x64\Debug\Matikane Fukukitaru.exe: message: implementar dependencias
+  C:\Users\molte\Documents\maldev\Matikane Fukukitaru\vcpkg_installed\x64-windows\x64-windows\debug\bin\libcrypto-3-x64.dll -> C:\Users\molte\Documents\maldev\Matikane Fukukitaru\x64\Debug\libcrypto-3-x64.dll listo
+  C:\Users\molte\Documents\maldev\Matikane Fukukitaru\x64\Debug\libcrypto-3-x64.dll: message: implementar dependencias
